@@ -1,4 +1,4 @@
-name: Workflow Contracts
+name: Default Test
 on:
   push:
     branches: [main]
