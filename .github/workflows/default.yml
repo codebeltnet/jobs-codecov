@@ -37,14 +37,22 @@ on:
         required: false
         type: boolean
         default: false
+      use-oidc:
+        description: Authenticate with Codecov using GitHub OpenID Connect.
+        required: false
+        type: boolean
+        default: false
     secrets:
       CODECOV_TOKEN:
-        required: true
+        description: The Codecov upload token. Required unless use-oidc is true, in which case it is ignored.
+        required: false
 
+# Permissions are deliberately left to the calling job. Requesting id-token: write here
+# would invalidate the workflows of token-based callers that do not grant it.
 jobs:
   codecov:
     name: 📊 Code Coverage Analysis
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout
@@ -61,6 +69,7 @@ jobs:
         uses: codebeltnet/codecov-scan@v1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          use-oidc: ${{ inputs.use-oidc }}
           repository: ${{ inputs.repository }}
           configuration: ${{ inputs.configuration }}
           branch: ${{ inputs.branch }}
