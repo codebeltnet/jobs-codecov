@@ -45,6 +45,9 @@ with:
   commit: ''
   # Fail the job on upload errors. Existing callers retain the default false.
   fail-on-error: false
+  # Authenticate with GitHub OpenID Connect instead of CODECOV_TOKEN.
+  # Requires id-token: write on the calling job.
+  use-oidc: false
   # The maximum time in minutes to allow the job to run. Default is 15 minutes.
   timeout-minutes: 15
 ```
@@ -55,24 +58,82 @@ For post-release assurance, set `ref` and `commit` to the exact released tag's c
 
 ```yaml
 secrets:
+  # Required unless use-oidc is true.
   CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 ```
+
+### Authentication and permissions
+
+OIDC is recommended for new consumers because it needs no long-lived secret. Set `use-oidc: true` and grant `id-token: write` on the calling job only, not on the whole workflow. Any `CODECOV_TOKEN` is then ignored.
+
+Without `use-oidc`, the workflow uses `CODECOV_TOKEN` and needs only `contents: read`. There is no fallback: missing credentials or permissions fail the job.
+
+This workflow declares no permissions of its own, so the job receives what the caller grants. If the caller is itself a reusable workflow, every calling job in the chain must grant `id-token: write`.
+
+Skip this job for pull requests from forks. They receive neither secrets nor OIDC tokens. Dependabot pull requests are similarly restricted by default.
 
 ### Outputs
 
 This workflow has no outputs.
 
-### Example
+### Examples
+
+#### Pull request coverage with OIDC
+
+Leave `branch` and `commit` empty so Codecov detects the pull request.
 
 ```yaml
 jobs:
   codecov:
     needs: [build,test]
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+    permissions:
+      contents: read
+      id-token: write
     uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
     with:
       repository: codebeltnet/xunit
-    secrets: inherit
+      use-oidc: true
+      fail-on-error: true
 ```
+
+#### Main branch coverage after publishing
+
+The coverage artifacts must come from the same workflow run. In a tag-triggered release, `github.sha` is the released commit.
+
+```yaml
+jobs:
+  codecov:
+    needs: [test,publish]
+    permissions:
+      contents: read
+      id-token: write
+    uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
+    with:
+      repository: codebeltnet/xunit
+      ref: ${{ github.sha }}
+      branch: main
+      commit: ${{ github.sha }}
+      use-oidc: true
+      fail-on-error: true
+```
+
+#### Coverage with an upload token
+
+```yaml
+jobs:
+  codecov:
+    needs: [build,test]
+    permissions:
+      contents: read
+    uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
+    with:
+      repository: codebeltnet/xunit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+To migrate, add `id-token: write` to the calling job, set `use-oidc: true` and remove `secrets`.
 
 ## Contributing to Reusable Workflows for Codecov
 
