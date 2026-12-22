@@ -48,11 +48,22 @@ with:
   # Authenticate with GitHub OpenID Connect instead of CODECOV_TOKEN.
   # Requires id-token: write on the calling job.
   use-oidc: false
+  # Upload test results to Codecov Test Analytics in addition to coverage.
+  # Requires JUnit XML reports in the TestResults* artifacts.
+  upload-test-results: false
   # The maximum time in minutes to allow the job to run. Default is 15 minutes.
   timeout-minutes: 15
 ```
 
 For post-release assurance, set `ref` and `commit` to the exact released tag's commit SHA, and `branch` to `main`. `ref` controls checkout; `branch` and `commit` are forwarded through `codecov-scan` to the official action's `override_branch` and `override_commit` inputs. Existing callers can omit both new inputs to retain their current behavior.
+
+### Coverage and Test Analytics
+
+Coverage shows which code your tests execute and is always uploaded. [Test Analytics](https://docs.codecov.com/docs/test-analytics) shows failures, flakiness and duration of the tests themselves, and is uploaded when `upload-test-results` is `true`.
+
+Test Analytics accepts JUnit XML only; TRX is not supported. Both uploads use the same `TestResults*` artifacts, authentication, `branch` and `commit`. If no usable JUnit XML report is found, the job fails when `fail-on-error` is `true` and otherwise warns. No additional permissions or secrets are needed.
+
+See [codecov-scan](https://github.com/codebeltnet/codecov-scan#coverage-and-test-analytics) for report selection and how to generate JUnit XML with .NET.
 
 ### Secrets
 
@@ -97,9 +108,26 @@ jobs:
       fail-on-error: true
 ```
 
-#### Main branch coverage after publishing
+#### Coverage and Test Analytics with OIDC
 
-The coverage artifacts must come from the same workflow run. In a tag-triggered release, `github.sha` is the released commit.
+```yaml
+jobs:
+  codecov:
+    needs: [build,test]
+    permissions:
+      contents: read
+      id-token: write
+    uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
+    with:
+      repository: codebeltnet/xunit
+      use-oidc: true
+      upload-test-results: true
+      fail-on-error: true
+```
+
+#### Main branch reporting after publishing
+
+The artifacts must come from the same workflow run. In a tag-triggered release, `github.sha` is the released commit.
 
 ```yaml
 jobs:
@@ -115,6 +143,7 @@ jobs:
       branch: main
       commit: ${{ github.sha }}
       use-oidc: true
+      upload-test-results: true
       fail-on-error: true
 ```
 
@@ -129,6 +158,23 @@ jobs:
     uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
     with:
       repository: codebeltnet/xunit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+```
+
+#### Coverage and Test Analytics with an upload token
+
+```yaml
+jobs:
+  codecov:
+    needs: [build,test]
+    permissions:
+      contents: read
+    uses: codebeltnet/jobs-codecov/.github/workflows/default.yml@v1
+    with:
+      repository: codebeltnet/xunit
+      upload-test-results: true
+      fail-on-error: true
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 ```
