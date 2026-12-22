@@ -42,6 +42,11 @@ on:
         required: false
         type: boolean
         default: false
+      upload-test-results:
+        description: Upload test results to Codecov Test Analytics.
+        required: false
+        type: boolean
+        default: false
     secrets:
       CODECOV_TOKEN:
         description: The Codecov upload token. Required unless use-oidc is true, in which case it is ignored.
@@ -75,3 +80,4 @@ jobs:
           branch: ${{ inputs.branch }}
           commit: ${{ inputs.commit }}
           fail-on-error: ${{ inputs.fail-on-error }}
+          upload-test-results: ${{ inputs.upload-test-results }}
