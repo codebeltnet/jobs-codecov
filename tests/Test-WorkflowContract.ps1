@@ -8,6 +8,8 @@ function Assert([bool] $Condition, [string] $Message) { if (-not $Condition) { t
 Assert ($text -match "(?m)^      use-oidc:\n        description: .+\n        required: false\n        type: boolean\n        default: false$") 'use-oidc must be an optional boolean that defaults to false.'
 Assert ($text -match "(?m)^      CODECOV_TOKEN:\n        description: .+\n        required: false$") 'CODECOV_TOKEN must be optional.'
 
+Assert ($text -match "(?m)^      upload-test-results:\n        description: .+\n        required: false\n        type: boolean\n        default: false$") 'upload-test-results must be an optional boolean that defaults to false.'
+
 # A permissions key here would either break token callers or strip id-token from OIDC callers.
 Assert ($text -notmatch '(?m)^\s*permissions:') 'Permissions must be left to the calling job.'
 
@@ -22,6 +24,7 @@ $expected = [ordered]@{
   'branch' = 'inputs.branch'
   'commit' = 'inputs.commit'
   'fail-on-error' = 'inputs.fail-on-error'
+  'upload-test-results' = 'inputs.upload-test-results'
 }
 foreach ($entry in $expected.GetEnumerator()) {
   Assert ($scan.Contains("          $($entry.Key): `${{ $($entry.Value) }}")) "$($entry.Key) must be forwarded from $($entry.Value)."
