@@ -108,12 +108,13 @@ jobs:
       fail-on-error: true
 ```
 
-#### Coverage and Test Analytics with OIDC
+#### Pull request coverage and Test Analytics with OIDC
 
 ```yaml
 jobs:
   codecov:
     needs: [build,test]
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
     permissions:
       contents: read
       id-token: write
